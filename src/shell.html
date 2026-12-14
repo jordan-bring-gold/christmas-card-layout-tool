@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<!--DOCS-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Layout Studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%231f4d3a' d='M50 4 L72 34 L62 34 L84 62 L72 62 L96 90 L4 90 L28 62 L16 62 L38 34 L28 34 Z'/%3E%3Ccircle cx='50' cy='8' r='7' fill='%23d4a845'/%3E%3C/svg%3E">
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<div id="unsupported" hidden>
+  <div>
+    <div style="font-size:42px">🎄</div>
+    <h2>Chrome or Edge required</h2>
+    <p>Card Layout Studio uses features (File System Access, OffscreenCanvas, canvas filters) that are only available in Chromium-based browsers.<br>Please open this file in a recent <b>Google Chrome</b> or <b>Microsoft Edge</b>.</p>
+  </div>
+</div>
+
+<header id="toolbar">
+  <div class="logo" data-tip="Card Layout Studio">
+    <svg viewBox="0 0 100 100"><path fill="#7fc79a" d="M50 6 L72 36 L62 36 L84 64 L72 64 L96 92 L4 92 L28 64 L16 64 L38 36 L28 36 Z"/><circle cx="50" cy="9" r="8" fill="#d4a845"/><circle cx="40" cy="56" r="4" fill="#d0453b"/><circle cx="62" cy="76" r="4" fill="#d0453b"/></svg>
+    <span>Card Layout Studio</span>
+  </div>
+  <input id="projName" type="text" spellcheck="false" data-tip="Project name (click to rename)">
+  <button class="btn sm icon" id="btnProjects" data-tip="Projects: new, switch, duplicate, delete, backup, base document">▾</button>
+  <span id="baseDocChip" hidden data-tip="Base document: exports append the photo page to a copy of this file"><span id="baseDocName"></span><button id="btnRemoveBase" data-tip="Remove base document (export will create a new document)">×</button></span>
+  <div class="sep"></div>
+  <button class="btn icon" id="btnUndo" data-tip="Undo (Ctrl+Z)">↶</button>
+  <button class="btn icon" id="btnRedo" data-tip="Redo (Ctrl+Y / Ctrl+Shift+Z)">↷</button>
+  <div class="sep"></div>
+  <button class="btn icon" id="btnZoomOut" data-tip="Zoom out (Ctrl+−)">−</button>
+  <select id="zoomSelect" data-tip="Zoom (Ctrl+scroll on the page)">
+    <option value="fit">Fit</option>
+    <option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option>
+    <option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option>
+    <option value="3">300%</option><option value="4">400%</option>
+    <option value="custom" hidden>—</option>
+  </select>
+  <button class="btn icon" id="btnZoomIn" data-tip="Zoom in (Ctrl+=)">+</button>
+  <div class="sp"></div>
+  <span id="saveIndicator" data-tip="Autosave status — projects are saved in this browser automatically"></span>
+  <button class="btn primary" id="btnExport" data-tip="Export the layout as a Word document (.docx)">⬇ Export .docx</button>
+  <button class="btn" id="btnPrint" data-tip="Print the page or save it as PDF (Ctrl+P)">🖨 Print / PDF</button>
+  <button class="btn icon" id="btnSettings" data-tip="Settings: units, snapping, grid, nudge, export, caption defaults, storage">⚙</button>
+  <button class="btn icon" id="btnHelp" data-tip="Keyboard shortcuts and help (?)">?</button>
+  <button class="btn icon" id="btnToggleRef" data-tip="Show/hide the Word document preview pane (Ctrl+Shift+D)">◧</button>
+  <button class="btn icon" id="btnTogglePanel" data-tip="Show/hide the right panel (Ctrl+\)">◨</button>
+</header>
+
+<div id="main">
+  <aside id="refPane" hidden>
+    <div class="refbar">
+      <span class="title" id="refTitle">Document preview</span>
+      <button class="btn sm icon" id="refZoomOut" data-tip="Zoom preview out">−</button>
+      <span id="refZoomLbl" class="small">60%</span>
+      <button class="btn sm icon" id="refZoomIn" data-tip="Zoom preview in">+</button>
+      <button class="btn sm" id="refMenu" data-tip="Document actions">⋯</button>
+      <button class="btn sm icon" id="refClose" data-tip="Hide preview pane">×</button>
+    </div>
+    <div id="refScroll"><div id="refContent"></div><div id="refEmpty">No document opened.<br><br>Use <b>▾ → 📄 Choose base docx…</b> (next to the project name) to preview a Word document here. Exports will then append your photo page to a copy of it.</div></div>
+  </aside>
+  <div class="splitter" id="refSplitter" hidden data-tip="Drag to resize"></div>
+
+  <section id="deskWrap">
+    <div id="rulerCorner" data-tip="Ruler units — change in Settings">in</div>
+    <canvas id="rulerTop"></canvas>
+    <canvas id="rulerLeft"></canvas>
+    <div id="desk" tabindex="0">
+      <div id="deskInner">
+        <div id="pageHolder">
+          <div id="page">
+            <canvas id="gridLayer" class="layer"></canvas>
+            <div id="tintLayer" class="layer"></div>
+            <div id="marginGuides"></div>
+            <div id="itemsLayer" class="layer"></div>
+            <div id="captionsLayer" class="layer"></div>
+            <div id="overlayLayer" class="layer"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="splitter" id="panelSplitter" data-tip="Drag to resize the panel"></div>
+  <aside id="rightPanel">
+    <nav id="tabs">
+      <button data-tab="images" class="on" data-tip="Photo library">Images <span class="cnt" id="tabImgCnt"></span></button>
+      <button data-tab="selected" data-tip="Properties of the selected image(s)">Selected</button>
+      <button data-tab="layout" data-tip="Automatic layout">Auto Layout</button>
+      <button data-tab="page" data-tip="Page size, orientation, margins and background">Page</button>
+    </nav>
+
+    <div class="tabpage on" id="tab-images">
+      <div class="lib-tools">
+        <div class="row">
+          <button class="btn sm" id="btnAddFiles" aria-haspopup="menu" data-tip="Add image files or a whole folder of photos">Upload ▾</button>
+        </div>
+        <div id="libFolders" hidden></div>
+        <div class="row">
+          <div class="seg">
+            <button id="libViewList" class="on" data-tip="List view">☰ List</button>
+            <button id="libViewThumbs" data-tip="Thumbnail view">▦ Thumbs</button>
+          </div>
+          <select id="libSort" data-tip="Sort order">
+            <option value="name">Name</option>
+            <option value="date">Date taken</option>
+          </select>
+          <input type="range" id="libThumbSize" min="60" max="220" value="96" class="grow" data-tip="Thumbnail size">
+        </div>
+      </div>
+      <div id="libMsg"></div>
+      <div class="lib-sec" id="secNotAdded">
+        <div class="lib-head" data-tip="Photos not yet placed on the page — drag onto the page or double-click to add">Not added yet <span class="cnt muted" id="cntNotAdded">0</span><span class="sp"></span><button class="btn sm green" id="btnAddAll" data-tip="Place every not-yet-added photo on the page, then run Auto Layout">Add All to Page</button></div>
+        <div class="lib-list list" id="listNotAdded"></div>
+      </div>
+      <div class="lib-sec" id="secAdded">
+        <div class="lib-head" data-tip="Photos already on the page — click to select them on the page">Added <span class="cnt muted" id="cntAdded">0</span></div>
+        <div class="lib-list list" id="listAdded"></div>
+      </div>
+    </div>
+    <div class="tabpage" id="tab-selected"></div>
+    <div class="tabpage" id="tab-layout"></div>
+    <div class="tabpage" id="tab-page"></div>
+  </aside>
+</div>
+
+<div id="modalBack" hidden></div>
+<div id="toasts"></div>
+<div id="tip" hidden></div>
+<div id="dropOverlay" hidden>Drop photos to add them</div>
+<input type="file" id="fileInput" accept="image/*,.heic,.heif" multiple hidden>
+  <input type="file" id="dirInput" webkitdirectory multiple hidden>
+<input type="file" id="docxInput" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+<input type="file" id="zipInput" accept=".zip,application/zip" hidden>
+<div id="printRoot"></div>
+
+<script>
+/*VENDOR*/
+</script>
+<script type="text/plain" id="worker-src">
+/*WORKER*/
+</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>
